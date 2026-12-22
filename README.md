@@ -1,75 +1,92 @@
-# React + TypeScript + Vite
+# Conbini Meal App（コンビニ栄養提案アプリ）
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+予算と目的に合わせて、コンビニで購入できる食事の最適な組み合わせを自動提案するWebアプリケーションです。  
+提案されたメニューを見ながら店内でそのまま買い物ができるチェックリスト機能や、お気に入り保存機能を備えています。
 
-Currently, two official plugins are available:
+- **デモURL**: https://kei3yu3.github.io/conbini-meal-app/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+<!-- スクリーンショットを追加する場合は以下のコメントを外して画像パスを差し替えてください
+<p align="center">
+  <img src="./docs/screenshot-home.png" width="240" alt="条件入力画面" />
+  <img src="./docs/screenshot-result.png" width="240" alt="提案結果画面" />
+  <img src="./docs/screenshot-favorites.png" width="240" alt="お気に入り画面" />
+</p>
+-->
 
-## React Compiler
+## 開発背景
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+日常的にコンビニで食事を選ぶ際、「予算内に収めたい」「高タンパク・低脂質を意識したい」と考える一方で、店頭で商品ごとに栄養成分表示と価格を見比べながら組み合わせを計算するのは手間がかかります。
 
-## Expanding the ESLint configuration
+そこで、**「予算・目的・飲み物の有無」を選ぶだけで、予算を無駄なく使い切りつつ目的に沿った組み合わせを即座に提案し、そのまま買い物リストとして使えるアプリ**を目指して開発しました。
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## 主な機能
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- **条件に応じた食事セット提案**
+  - **予算設定**: 300円〜1,500円の範囲で50円単位のスライダー・微調整ボタンに対応（500 / 700 / 1,000円のクイック選択あり）
+  - **目的モード選択**: 「高タンパク」「ヘルシー」「コスパ」の3つの軸でスコアリングを切り替え
+  - **飲み物トグル**: 飲み物を含める／含めないをワンタップで切り替え
+- **栄養サマリー表示**
+  - 合計金額、総カロリー、PFCバランス（タンパク質・脂質・炭水化物）を一目で確認可能
+- **店内用「カゴに入れたチェック」機能**
+  - 提案結果画面・お気に入り画面のどちらでも、商品カードをタップして購入済みをチェック可能
+  - 進捗カウンター（例：`カゴに入れた 2 / 4`）および一括チェック解除機能付き
+- **お気に入り・履歴保存**
+  - 気に入った組み合わせを `localStorage` に永続化し、次回以降も再利用可能
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## 技術スタック
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| カテゴリ | 技術 |
+| :--- | :--- |
+| フロントエンド | React, TypeScript |
+| ビルドツール | Vite |
+| スタイリング | Tailwind CSS v4 (`@tailwindcss/vite`) |
+| ルーティング | React Router (`HashRouter`) |
+| アイコン | Lucide React |
+| ホスティング | GitHub Pages (`gh-pages`) |
 
-```
+## 工夫した点・設計のポイント
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+### 1. 予算消化率と目的スコアを両立した組み合わせアルゴリズム
+単なるランダム抽出では「予算に対して合計金額が大きく余る」現象が起きていたため、カスタムフック `useMealSuggest` で以下のロジックを実装しました。
+- 主食・おかず・飲料の85品目データから、残予算に収まる限りおかずを詰めた候補を裏側で300通り生成
+- **予算消化率（設定予算にどれだけ近いか）** と **目的別スコア（タンパク質量、低カロリー・低脂質、1円あたりカロリー）** を合算して採点
+- 常に同一の結果にならないよう、上位3候補からランダムに1件を提示してリロール時のバリエーションを確保
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### 2. 視認性と操作性を重視したミニマルUI
+- **8の倍数pxルール**に基づいた余白設計と、白・グレー・黒のモノトーン配色で情報の優先度を整理
+- スマートフォンでの片手操作を想定し、主要アクションボタンとナビゲーションを画面下部に固定配置
+- URLクエリパラメータ（`?budget=700&mode=protein&drink=true`）で条件を引き渡すことで、画面遷移や再読み込み時の状態を明確化
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### 3. 著作権・商標に配慮したデータ管理
+公開ポートフォリオとしての権利面のクリーンさを担保するため、特定コンビニのブランド名や固有商標を避けた一般的な名称で商品データ（85件）を整備し、サムネイルにはプレースホルダー画像サービス（`placehold.co`）を使用しています。
 
-```
+## ユーザーフィードバックと設計判断
+
+公開後に利用者からフィードバックを収集し、データの鮮度維持・権利面・安全性の観点から、取り入れる要素と意図的に見送る要素を切り分けました。
+
+### フィードバックで評価された点
+- スライダーやボタンによる予算設定、飲み物の有無、「高タンパク・ヘルシー」などの目的選択が分かりやすい
+- 合計金額・カロリー・栄養成分の確認、買い物用チェックリスト、お気に入り・履歴保存が実用的
+
+### 採用・見送りの判断
+
+| 要望 | 判断 | 理由・対応方針 |
+| :--- | :--- | :--- |
+| **価格・栄養情報の更新日表示と注意書き** | **採用（実装予定）** | 商品のリニューアルや価格改定によるズレをユーザーに明示するため、データ更新日および「購入時は店頭パッケージの表示を確認する」旨の注記を追加予定。 |
+| **コンビニ3社の店舗選択対応**<br>（セブン・ファミマ・ローソン） | **意図的に見送り** | コンビニ各社の公式商品APIが存在せず手動管理となるため、3社分の新発売・終売を個人で継続更新すると運用が破綻し、かえって誤情報が増えるリスクが高いため。まずは対象範囲を絞り、提案ロジックの精度維持を優先した。 |
+| **商品画像の表示** | **意図的に見送り** | 公式サイト画像の転載や直リンクには著作権・利用規約上のリスクがあり、全商品を自前で撮影・更新する運用も非現実的なため。視認性の改善が必要な場合は、カテゴリ別アイコンや配色による代替を検討する。 |
+| **アレルギー情報の掲載** | **意図的に見送り** | 原材料変更の反映遅れや誤記が健康被害（安全上の重大リスク）に直結するため、公式データと自動連携できない個人開発アプリでは安易に掲載すべきではないと判断した。 |
+
+## ディレクトリ構成
+
+```text
+src/
+├── components/
+│   ├── features/        # 機能固有コンポーネント（MacroSummary, ModeSelector, ProductCard）
+│   ├── layout/          # 共通レイアウト（FloatingNav）
+│   └── ui/              # 汎用UIパーツ（Button, Card, ProgressBar）
+├── hooks/               # カスタムフック（useMealSuggest, useLocalStorage）
+├── pages/               # 画面コンポーネント（Home, Result, Favorites）
+├── types/               # 型定義および商品マスターデータ（index.ts）
+├── App.tsx              # ルーティング設定
+└── main.tsx             # エントリーポイント
